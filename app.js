@@ -1,6 +1,6 @@
 /* DS Study — データサイエンティスト検定（リテラシーレベル）学習アプリ */
 "use strict";
-var APP_VERSION = "1.1.0";
+var APP_VERSION = "1.2.0";
 var EMB = window.SG_EMBED || null;          // スタンドアロン版ではデータが埋め込まれる
 var PFX = EMB ? "dso_" : "ds_";             // 保存領域の名前（オンライン版とスタンドアロン版で分ける）
 var API = "https://api.github.com";
@@ -947,6 +947,7 @@ function kaPool() {
     if (KA.ch[q.ch] === false) return false;
     if (KA.mode === "miss") return QL[q.id] === false;
     if (KA.mode === "fav") return QFAV[q.id];
+    if (KA.mode === "long") return !!q.lg;
     return true;
   });
 }
@@ -967,6 +968,9 @@ function kamokuA() {
   h += '<h2>出し方</h2><label class="row"><input type="radio" name="km" value="new"' + (KA.mode === "new" ? ' checked' : '') + '>まだ解いていない問題から順に（解き終えたら回数が少ない順）</label>';
   h += '<label class="row"><input type="radio" name="km" value="miss"' + (KA.mode === "miss" ? ' checked' : '') + '>前回まちがえた問題だけ</label>';
   h += '<label class="row"><input type="radio" name="km" value="fav"' + (KA.mode === "fav" ? ' checked' : '') + '>お気に入りの問題だけ（' + QA.filter(function (q) { return QFAV[q.id]; }).length + '問）</label>';
+  var lgn = QA.filter(function (q) { return q.lg; }).length;   // lg：場面を読んで判断する長文の問題
+  if (!lgn && KA.mode === "long") KA.mode = "new";
+  if (lgn) h += '<label class="row"><input type="radio" name="km" value="long"' + (KA.mode === "long" ? ' checked' : '') + '>長文の問題だけ（価値創造・' + lgn + '問）</label>';
   h += '<label class="row"><input type="radio" name="km" value="rand"' + (KA.mode === "rand" ? ' checked' : '') + '>すべてからランダム</label>';
   h += '<p class="row">1回の問題数 <select id="ksize"><option value="5">5問</option><option value="10">10問</option><option value="20">20問</option></select></p>';
   h += '<p class="count" id="kcnt"></p><button class="btn" id="kgo">始める</button><button class="btn alt" id="kback">ホームへ</button>';
@@ -1145,7 +1149,7 @@ function kbResult() {
    採点後は、結果を mock=[{t, a, an, b, bn, min, lm:制限時間（分）, un, to, ch:{章:[正解,問題数]}, th:{テーマ:[正解,問題数]}}] として記録し、端末間で合わせる */
 /* 章ごとの出題数の目安。公式の配分は公表されていないため、★1のスキル項目の数（基盤21・価値創造51・データサイエンス108・データエンジニアリング58）などをもとに決めた仮の値。
    章は 1:基盤 2:数学 3:統計 4:データの準備と可視化 5:機械学習 6:深層学習・言語・画像・生成AI 7:データの収集・蓄積・加工 8:プログラミング・IT基盤・セキュリティ 9:価値創造 */
-var MKA = { 1: 12, 2: 10, 3: 13, 4: 10, 5: 13, 6: 10, 7: 10, 8: 8, 9: 14 }, MKN = 100, MKB = 0, PASS = 80;   // PASS：合格の目安（正答率%）
+var MKA = { 1: 12, 2: 10, 3: 13, 4: 10, 5: 13, 6: 10, 7: 10, 8: 8, 9: 14 }, MKN = 100, MKB = 0, MKL = 0.8, PASS = 80;   // MKL：長文のある章で、長文にする割合。PASS：合格の目安（正答率%）
 var MKS = { full: { a: 100, b: 0, m: 100, n: "100問・100分（本番と同じ）" }, half: { a: 50, b: 0, m: 50, n: "50問・50分（本番の半分）" } };
 function mLim(m) { return (m.m || 100) * 60000; }
 var MK = LS.get("mock", null), MTICK = 0, MOPEN = false;
@@ -1189,7 +1193,10 @@ function mockStart() {
   var kind = MKS[LS.get("mockkind", "full")] || MKS.full, NA = kind.a, NB = kind.b, a = [], used = {}, cn = {}, rest = NA, odd = [];
   Object.keys(MKA).forEach(function (k) { var x = MKA[k] * NA / MKN; cn[k] = Math.floor(x); rest -= cn[k]; if (x > cn[k]) odd.push(k); });
   shuf(odd).slice(0, rest).forEach(function (k) { cn[k]++; });   // 半端が出た章は、増やす章を毎回くじ引きで決める
-  Object.keys(cn).forEach(function (k) { lessSeen(QA.filter(function (q) { return String(q.ch) === k; })).slice(0, cn[k]).forEach(function (q) { a.push(q); used[q.id] = 1; }); });
+  Object.keys(cn).forEach(function (k) {
+    var A = lessSeen(QA.filter(function (q) { return String(q.ch) === k; })), L = A.filter(function (q) { return q.lg; }).slice(0, Math.ceil(cn[k] * MKL));   // 長文のある章は、先に長文を選ぶ
+    L.concat(A.filter(function (q) { return L.indexOf(q) < 0; })).slice(0, cn[k]).forEach(function (q) { a.push(q); used[q.id] = 1; });
+  });
   if (a.length < NA) a = a.concat(lessSeen(QA.filter(function (q) { return !used[q.id]; })).slice(0, NA - a.length));
   var b = [], T = kbThemes(), n = T.length ? Math.floor(NB / T.length) : 0;
   T.forEach(function (t) { b = b.concat(lessSeen(QB.filter(function (q) { return q.th === t; })).slice(0, n)); });

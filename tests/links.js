@@ -21,7 +21,8 @@ await p.click('#tqs .drow >> nth=0');await p.click('.opt >> nth=0');await p.clic
 ck('session kept',(await T('#no')).includes('問 2 / 5')&&(await T('#sc'))===sc,await T('#no'));
 // お気に入り
 await p.click('#fb [data-fav]');ck('fav on',(await T('#fb [data-fav]')).includes('★'));for(let i=0;i<3;i++){await p.click('#next');await p.click('.opt >> nth=0');}await p.click('#next');ck('result',/\/ 5/.test(await T('.score')));
-await p.click('#kmenu');await p.check('input[name=km][value=fav]');ck('fav pool',(await T('#kcnt')).includes('1問'));await p.click('#kgo');ck('fav run',/1 \/ 1/.test(await T('#no')));await p.reload();await p.waitForSelector('#toka');ck('fav persists',await p.evaluate(()=>Object.keys(QFAV).length===1&&Object.keys(FAV).length===0));
+await p.click('#kmenu');await p.check('input[name=km][value=long]');ck('長文の絞り込み',(await T('#kcnt')).includes('13問'));
+await p.check('input[name=km][value=fav]');ck('fav pool',(await T('#kcnt')).includes('1問'));await p.click('#kgo');ck('fav run',/1 \/ 1/.test(await T('#no')));await p.reload();await p.waitForSelector('#toka');ck('fav persists',await p.evaluate(()=>Object.keys(QFAV).length===1&&Object.keys(FAV).length===0));
 // 50問
 await p.click('#tomock');await p.check('input[name=mk][value=half]');await p.click('#mgo');ck('50q',await p.evaluate(()=>MK.a.length===50&&MK.b.length===0&&new Set(mockIds(MK)).size===50),await T('#no'));ck('50min',/^残り (50:00|49:5\d)/.test(await T('#sc')),await T('#sc'));
 ck('ch mix',await p.evaluate(()=>{for(let i=0;i<30;i++){const c={};mockStart();MK.a.forEach(x=>{const k=qById(x[0]).ch;c[k]=(c[k]||0)+1});for(const k in MKA)if(Math.abs((c[k]||0)-MKA[k]/2)>.5)return false}return true}));

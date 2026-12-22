@@ -4,6 +4,7 @@ run(async()=>{const b=await chromium.launch();const c=await b.newContext({viewpo
 const T=s=>p.textContent(s);await p.goto(OFF);await p.waitForSelector('#tomock');ck('事例問題のボタンは出ない',!(await p.$('#tokb')));
 await p.click('#tomock');await p.click('#mgo');
 ck('章ごとの配分',await p.evaluate(()=>{const c={};MK.a.forEach(x=>{const q=qById(x[0]);c[q.ch]=(c[q.ch]||0)+1});return new Set(mockIds(MK)).size===100&&JSON.stringify(c)===JSON.stringify(MKA)&&Object.values(MKA).reduce((a,b)=>a+b)===MKN}));
+ck('9章は長文を12問以上',await p.evaluate(()=>{for(let i=0;i<20;i++){mockStart();const n=MK.a.filter(x=>qById(x[0]).lg).length;if(n<12||n>13)return false}return true}));
 const pick=(ok)=>p.evaluate(ok=>{const x=mockAt(MK,MK.i);const o=ok?x.q.a:(x.q.a+1)%x.q.c.length;document.querySelector(`.opt[data-o="${o}"]`).click();},ok);
 let ex=0;
 for(let i=0;i<98;i++){const ok=i%3!==0;await pick(ok);if(ok)ex++;if(i===4){await pick(false);await pick(true);}if(i===5||i===50)await p.click('#mflag');
