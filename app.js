@@ -1,6 +1,6 @@
 /* DS Study — データサイエンティスト検定（リテラシーレベル）学習アプリ */
 "use strict";
-var APP_VERSION = "1.2.0";
+var APP_VERSION = "1.2.1";
 var EMB = window.SG_EMBED || null;          // スタンドアロン版ではデータが埋め込まれる
 var PFX = EMB ? "dso_" : "ds_";             // 保存領域の名前（オンライン版とスタンドアロン版で分ける）
 var API = "https://api.github.com";
@@ -1488,6 +1488,7 @@ function dlist() {
       var name = normQ(t.term), ab = abbrs(t.term).map(function (k) { return normQ(AB[k]); }).join(" "), ym = YM[t.id] || [];
       if (name.indexOf(q) === 0 || ym.some(function (y) { return y.indexOf(q) === 0; })) score = 3; else if (name.indexOf(q) >= 0 || ym.some(function (y) { return y.indexOf(q) >= 0; })) score = 2;
       else if (normQ(plain(t.key + t.mean) + ab + (EX[t.id] ? EX[t.id].short : "") + (MEMO[t.id] || "")).indexOf(q) >= 0) score = 1;
+      else if (EX[t.id] && normQ(plain((EX[t.id].points || []).join(" "))).indexOf(q) >= 0) score = 0; // 別名などを書いた「ポイント」は最後に出す
       else return;
     }
     res.push([score, t]);

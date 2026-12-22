@@ -6,6 +6,7 @@ await p.goto(OFF);await p.waitForSelector('#todict');
 await p.click('#todict'); console.log(await p.textContent('#no'), await p.textContent('#dcnt'));
 await p.fill('#dq','kpi'); console.log('kpi ->',await p.textContent('#dcnt'), (await p.textContent('#dlist')).slice(0,40));
 await p.fill('#dq','かせつ'); console.log('かせつ ->',await p.textContent('#dcnt'));
+await p.fill('#dq','組み合わせて覚え'); const pn=parseInt(await p.textContent('#dcnt'));ck('ポイントの文も検索できる',pn>0,pn);
 await p.fill('#dq',''); await p.check('#dfav'); console.log('fav ->',await p.textContent('#dcnt')); await p.uncheck('#dfav');
 await p.fill('#dq','用語0011番'); await p.click('.drow >> nth=0');
 await p.waitForSelector('#ov:not([hidden])'); console.log('open:',await p.textContent('h1.term'));
