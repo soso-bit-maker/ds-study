@@ -157,3 +157,9 @@ button.tile{border:1px solid var(--line);text-align:left;cursor:pointer;font:inh
 .msq>span{border-top:1px solid currentColor;padding:0 2px}
 .mmt{display:inline-grid;gap:0 12px;vertical-align:middle;text-align:center;padding:1px 7px;margin:0 3px;border:solid currentColor;border-width:0 1.5px;border-radius:7px}
 .q .tw,.box .tw{margin:8px 0;font-weight:400}
+
+.fig{display:block;width:100%;max-width:460px;margin:10px 0 2px;font-weight:400}
+.fig text{font-size:12px;fill:var(--sub)}.fig .fn{fill:var(--ink);font-weight:700}
+.fig path{fill:none}.fg{stroke:var(--line);stroke-width:1}.fa{stroke:var(--sub);stroke-width:1.2}
+.fl{stroke:var(--c1);stroke-width:2;stroke-linejoin:round}.fd{stroke:var(--sub);stroke-dasharray:6 4}
+.fp{fill:var(--c1);stroke:var(--card);stroke-width:1}.fb{fill:var(--c1)}.fx{fill:var(--bg);stroke:var(--c1);stroke-width:1.5}

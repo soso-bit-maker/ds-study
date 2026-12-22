@@ -20,6 +20,7 @@ for (let c = 1; c <= 9; c++) {
 Object.assign(terms[0], { term: "仮説", key: "仮の答え" }); yomi.t0001 = "かせつ"; Object.assign(terms[1], { term: "KPI（重要業績評価指標）", key: "途中の指標" }); yomi.t0002 = "けーぴーあい|じゅうようぎょうせきひょうかしひょう";
 Object.assign(terms[2], { mean: "平均は $\\bar{x}=\\frac{1}{n}\\sum_{i=1}^{n}x_i$ で求める仮の説明文。" });
 Object.assign(qa[0], { q: "次の表の平均はどれか。$\\bar{x}$ を求める。\n|値|個数|\n|1|2|\n|4|1|", c: ["$2$", "$\\frac{5}{2}$", "$3$", "$\\sqrt{2}$", "$4$"], e: ["正しい。$\\frac{1\\times2+4}{3}=2$", "誤り", "誤り", "誤り", "誤り"], t: ["t0001", "t0002"] });
+qa[1].fig = { alt: "仮の図の説明", x: { r: [0, 10], t: [0, 5, 10], l: "横" }, y: { r: [0, 10], t: [0, 5, 10], l: "縦" }, m: [["pts", [[1, 2], [3, 4]]], ["line", [[0, 0], [10, 10]], "A"], ["bar", [[0, 5, 3]]], ["box", 5, [1, 2, 3, 4, 5]], ["txt", 5, 5, "B"]] };
 qa.filter((q, i) => i && i < 8).forEach((q) => q.t.push("t0001"));
 const w = (f, d) => fs.writeFileSync(path.join(out, f + ".json"), JSON.stringify(d));
 w("meta", { version: 1, chapters, sections, books: [{ id: "official", short: "本A", title: "仮の本A" }, { id: "text", short: "本B", title: "仮の本B" }] });

@@ -1,6 +1,6 @@
 /* DS Study — データサイエンティスト検定（リテラシーレベル）学習アプリ */
 "use strict";
-var APP_VERSION = "1.0.0";
+var APP_VERSION = "1.1.0";
 var EMB = window.SG_EMBED || null;          // スタンドアロン版ではデータが埋め込まれる
 var PFX = EMB ? "dso_" : "ds_";             // 保存領域の名前（オンライン版とスタンドアロン版で分ける）
 var API = "https://api.github.com";
@@ -65,6 +65,28 @@ function tx(s, f) {
 }
 function plain(s) { return String(s).replace(/\$([^$\n]+)\$/g, function (m, x) { try { return mathParse(x).t; } catch (e) { return m; } }); }   // 数式を文字だけにする（読み上げ・コピー・検索用）
 function brief(s, n) { s = plain(s).replace(/(\n?\|[^\n]*)+/g, "（表）").replace(/\n/g, " "); return s.length > n ? s.slice(0, n) + "…" : s; }   // 一覧に出す短い文
+/* 問題の図（qa.json の fig）。1つの座標の上に、点・線・棒・箱ひげを重ねて描く
+   {alt:"図の説明（読み上げとコピー用）", x:{r:[最小,最大], t:[目盛りの数値 か [位置,"文字"]], l:"軸の名前"}, y:{同じ}, h:高さ, m:[印]}
+   印： ["pts",[[x,y],…]]  ["line",[[x,y],…],"名前",破線なら1,[名前のx,y]]  ["bar",[[左,右,高さ],…]]  ["box",y,[最小,Q1,中央,Q3,最大]]  ["txt",x,y,"文字"] */
+function figHTML(f) {
+  if (!f) return "";
+  var W = 340, H = f.h || 220, L = f.y.w || 40, R = 18, T = 28, B = 42, n = function (v) { return Math.round(v * 10) / 10; };
+  var X = function (v) { return n(L + (v - f.x.r[0]) / (f.x.r[1] - f.x.r[0]) * (W - L - R)); }, Y = function (v) { return n(H - B - (v - f.y.r[0]) / (f.y.r[1] - f.y.r[0]) * (H - T - B)); };
+  var tk = function (t) { return Array.isArray(t) ? t : [t, String(t)]; }, o = "", txt = function (x, y, s, a, c) { return '<text x="' + x + '" y="' + y + '" text-anchor="' + (a || "middle") + '"' + (c ? ' class="' + c + '"' : '') + '>' + esc(s) + '</text>'; };
+  (f.y.t || []).map(tk).forEach(function (t) { if (!f.y.nog) o += '<path class="fg" d="M' + L + ' ' + Y(t[0]) + 'H' + (W - R) + '"/>'; o += txt(L - 6, Y(t[0]) + 4, t[1], "end"); });
+  o += '<path class="fa" d="M' + L + ' ' + (H - B) + 'H' + (W - R) + '"/>';
+  (f.x.t || []).map(tk).forEach(function (t) { o += txt(X(t[0]), H - B + 16, t[1]); });
+  if (f.x.l) o += txt((L + W - R) / 2, H - 6, f.x.l); if (f.y.l) o += txt(2, 11, f.y.l, "start");
+  f.m.forEach(function (m) {
+    var k = m[0], d = m[1];
+    if (k === "pts") d.forEach(function (p) { o += '<circle class="fp" cx="' + X(p[0]) + '" cy="' + Y(p[1]) + '" r="4"/>'; });
+    else if (k === "line") { o += '<path class="fl' + (m[3] ? " fd" : "") + '" d="M' + d.map(function (p) { return X(p[0]) + " " + Y(p[1]); }).join("L") + '"/>'; if (m[2]) { var e = m[4] || d[d.length - 1]; o += txt(X(e[0]), Y(e[1]), m[2], "middle", "fn"); } }
+    else if (k === "bar") d.forEach(function (p) { o += '<rect class="fb" x="' + (X(p[0]) + 1) + '" y="' + Y(p[2]) + '" width="' + n(X(p[1]) - X(p[0]) - 2) + '" height="' + n(H - B - Y(p[2])) + '"/>'; });
+    else if (k === "box") { var q = m[2].map(X), y = Y(d); o += '<path class="fa" d="M' + q[0] + ' ' + y + 'H' + q[1] + 'M' + q[3] + ' ' + y + 'H' + q[4] + 'M' + q[0] + ' ' + (y - 6) + 'v12M' + q[4] + ' ' + (y - 6) + 'v12"/><rect class="fx" x="' + q[1] + '" y="' + (y - 11) + '" width="' + n(q[3] - q[1]) + '" height="22"/><path class="fl" d="M' + q[2] + ' ' + (y - 11) + 'v22"/>'; }
+    else if (k === "txt") o += txt(X(m[1]), Y(m[2]), m[3], "middle", "fn");
+  });
+  return '<svg class="fig" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(f.alt) + '">' + o + '</svg>';
+}
 function tblHTML(rows, f) {   // 1行目は見出し
   var c = function (tag, x) { return '<' + tag + '>' + tx(x.trim(), f) + '</' + tag.split(" ")[0] + '>'; };
   return (rows[0].length > 5 ? '<p class="note swp">表は横に動かせます →</p>' : '') + '<div class="tw"><table class="sc"><tr>' + rows[0].map(function (x) { return c('th scope="col"', x); }).join("") + '</tr>' + rows.slice(1).map(function (r) { return '<tr>' + r.map(function (x) { return c("td", x); }).join("") + '</tr>'; }).join("") + '</table></div>';
@@ -968,7 +990,7 @@ function kaShow() {
   var q = KL[KI], ord = shuf(q.c.map(function (c, k) { return k; }));
   $("no").textContent = "問題演習　問 " + (KI + 1) + " / " + KL.length; $("sc").textContent = "正解 " + KR;
   var h = '<p class="ch">' + esc(CH[q.ch]) + ' ＞ ' + esc(secName(q.sec)) + (QS[q.id] ? '（解いた回数 ' + QS[q.id] + '回・前回 ' + (QL[q.id] ? '正解' : '不正解') + '）' : '') + '</p>';
-  h += '<div class="q kq">' + rich(q.q) + '</div>';
+  h += '<div class="q kq">' + rich(q.q) + figHTML(q.fig) + '</div>';
   ord.forEach(function (o, i) { h += '<button class="opt" data-i="' + i + '"><b>' + KANA[i] + '</b>　' + tx(q.c[o]) + '</button>'; });
   h += '<div id="fb"><button class="btn alt" id="idk">わからない</button></div><button class="btn alt" id="quit">' + (RETS.length ? '用語の解説に戻る' : 'やめる') + '</button>';
   $("box").innerHTML = h;
@@ -1193,7 +1215,7 @@ function mockShow(i) {
   var n = mockIds(MK).length; MK.i = i = Math.max(0, Math.min(n - 1, i)); mockSave();
   var x = mockAt(MK, i), q = x.q, B = isB(q);
   $("no").textContent = "模擬試験　問 " + (i + 1) + " / " + n;
-  var h = B ? kbScene(q.s) + '<p class="q kq sq"><span class="fmt">設問</span>' + esc(q.q) + '</p>' : '<div class="q kq">' + rich(q.q) + '</div>';
+  var h = B ? kbScene(q.s) + '<p class="q kq sq"><span class="fmt">設問</span>' + esc(q.q) + '</p>' : '<div class="q kq">' + rich(q.q) + figHTML(q.fig) + '</div>';
   x.ord.forEach(function (o, k) { var on = MK.ans[q.id] === o; h += '<button class="opt' + (on ? ' sel' : '') + '" data-o="' + o + '" aria-pressed="' + on + '"><b>' + KANA[k] + '</b>　' + tx(q.c[o]) + '</button>'; });
   h += '<div class="mnav"><button class="btn alt" id="mprev"' + (i ? '' : ' disabled') + '>← 前へ</button><button class="btn alt flg" id="mflag"></button><button class="btn" id="mnext">' + (i + 1 < n ? '次へ →' : '採点へ') + '</button></div>';
   h += '<details id="mgd"' + (MOPEN ? ' open' : '') + '><summary id="mgs"></summary><div id="mgb"></div></details>';
@@ -1277,7 +1299,7 @@ function mockReview(m, i) {
   view = "mockrev";
   var n = mockIds(m).length, x = mockAt(m, i), q = x.q, B = isB(q), an = m.ans[q.id], pos = an == null ? -1 : x.ord.indexOf(an), good = x.ord.indexOf(q.a), ok = an === q.a;
   $("no").textContent = "解説　問 " + (i + 1) + " / " + n; $("sc").textContent = "";
-  var h = '<p class="ch">' + (B ? esc(q.th) + '：' + esc(q.ti) : esc(CH[q.ch]) + ' ＞ ' + esc(secName(q.sec))) + '</p>' + (B ? kbScene(q.s) + '<p class="q kq sq"><span class="fmt">設問</span>' + esc(q.q) + '</p>' : '<div class="q kq">' + rich(q.q) + '</div>');
+  var h = '<p class="ch">' + (B ? esc(q.th) + '：' + esc(q.ti) : esc(CH[q.ch]) + ' ＞ ' + esc(secName(q.sec))) + '</p>' + (B ? kbScene(q.s) + '<p class="q kq sq"><span class="fmt">設問</span>' + esc(q.q) + '</p>' : '<div class="q kq">' + rich(q.q) + figHTML(q.fig) + '</div>');
   x.ord.forEach(function (o, k) { h += '<button class="opt" disabled><b>' + KANA[k] + '</b>　' + tx(q.c[o]) + '</button>'; });
   h += '<p class="res ' + (ok ? 'ok">○ 正解' : an == null ? 'ng">未解答' : 'ng">× 不正解（自分の答え ' + KANA[pos] + '）') + '　正解は ' + KANA[good] + '</p>' + (B ? kbExplain(q, pos) : kaExplain(q, x.ord, pos));
   h += '<div class="mnav"><button class="btn alt" id="rprev"' + (i ? '' : ' disabled') + '>← 前へ</button><button class="btn alt" id="rlist">結果に戻る</button><button class="btn alt" id="rnext"' + (i + 1 < n ? '' : ' disabled') + '>次へ →</button></div>';
@@ -1322,7 +1344,7 @@ function retBack() {
 
 /* ---------- 「Claudeに質問」：質問文をコピーして、Claudeのアプリに貼り付けて使う ---------- */
 function kaAskText(q, ord, i) {
-  return "データサイエンティスト検定（リテラシーレベル）の勉強中です。次の4択問題について、正解の理由と、ほかの選択肢が誤りである理由を、初心者にもわかるように説明してください。\n\n【問題】" + plain(q.q) + "\n" + ord.map(function (o, k) { return KANA[k] + "　" + plain(q.c[o]); }).join("\n") + "\n\n【正解】" + KANA[ord.indexOf(q.a)] + "\n【自分の答え】" + (i >= 0 ? KANA[i] : "わからなかった");
+  return "データサイエンティスト検定（リテラシーレベル）の勉強中です。次の4択問題について、正解の理由と、ほかの選択肢が誤りである理由を、初心者にもわかるように説明してください。\n\n【問題】" + plain(q.q) + (q.fig ? "\n（図：" + q.fig.alt + "）" : "") + "\n" + ord.map(function (o, k) { return KANA[k] + "　" + plain(q.c[o]); }).join("\n") + "\n\n【正解】" + KANA[ord.indexOf(q.a)] + "\n【自分の答え】" + (i >= 0 ? KANA[i] : "わからなかった");
 }
 function termAskText(t) {
   return "データサイエンティスト検定（リテラシーレベル）の勉強中です。「" + t.term + "」について、意味、具体例、試験で問われやすい点、混同しやすい用語との違いを、初心者にもわかるように説明してください。\n（教材での説明：" + plain(t.mean) + "）";
